@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  SONAR_ORG: "YOUR_SONARCLOUD_ORG"            # TODO: replace
+  SONAR_PROJECT: "YOUR_SONARCLOUD_PROJECT_KEY" # TODO: replace
+
+jobs:
+  build-test-sonar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history is required by Sonar
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-java@v4   # Sonar scanner needs Java
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Check formatting (.editorconfig)
+        run: dotnet format PhotoLab.sln --verify-no-changes
+        continue-on-error: true
+
+      - name: Install SonarScanner
+        run: dotnet tool install --global dotnet-sonarscanner
+
+      - name: Sonar begin
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          dotnet sonarscanner begin
+          /k:"$SONAR_PROJECT"
+          /o:"$SONAR_ORG"
+          /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+          /d:sonar.exclusions="**/wwwroot/lib/**"
+
+      - name: Build
+        run: dotnet build PhotoLab.sln -c Release
+
+      - name: Test with coverage
+        run: >
+          dotnet test PhotoLab.sln -c Release --no-build
+          /p:CollectCoverage=true
+          /p:CoverletOutputFormat=opencover
+
+      - name: Sonar end
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # Generates packages.lock.json so that Trivy sees NuGet dependencies
+      - name: Restore
+        run: dotnet restore PhotoLab.sln
+
+      - name: Trivy filesystem scan (deps, secrets, misconfig)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "0"   # set to "1" to make the pipeline fail on findings
+
+      - name: Build Docker image
+        run: docker build -t photolab:ci .
+
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: photolab:ci
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "0"   # set to "1" to make the pipeline fail on findings

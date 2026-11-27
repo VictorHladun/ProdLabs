@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoLab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>PhotoLab</h1>
+    <p class="sub">Завантажуйте фото, обирайте фільтр і дивіться, як воно проявляється в черзі.</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="upload-title">
+      <h2 id="upload-title">Нове фото</h2>
+      <form id="upload-form">
+        <label class="field">
+          <span>Файл (JPG або PNG, до 25 МБ)</span>
+          <input id="file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+        </label>
+        <label class="field">
+          <span>Фільтр</span>
+          <select id="filter">
+            <option value="none">Без фільтра</option>
+            <option value="grayscale">Чорно-біле</option>
+            <option value="sepia">Сепія</option>
+            <option value="invert">Негатив</option>
+            <option value="blur" selected>Розмиття (важке для CPU)</option>
+          </select>
+        </label>
+        <button type="submit" id="upload-btn">Завантажити</button>
+      </form>
+
+      <div class="dev">
+        <span>Для навантаження:</span>
+        <button type="button" id="gen-btn" class="ghost">Згенерувати 10 тестових фото</button>
+      </div>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section aria-labelledby="gallery-title">
+      <div class="gallery-head">
+        <h2 id="gallery-title">Галерея</h2>
+        <span id="counter"></span>
+      </div>
+      <div id="gallery" class="grid"></div>
+      <p id="empty" class="empty">Поки порожньо. Завантажте перше фото, і воно з’явиться тут.</p>
+    </section>
+  </main>
+
+  <dialog id="viewer">
+    <img id="viewer-img" alt="Оброблене фото">
+    <button type="button" id="viewer-close" class="ghost">Закрити</button>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

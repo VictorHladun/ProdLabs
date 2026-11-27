@@ -1,0 +1,37 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title PhotoLab - Container diagram (Lab 1: metrics, traces and logs)
+
+Person(user, "User", "Uploads photos and views the gallery")
+
+System_Boundary(sys, "PhotoLab") {
+  Container(web, "Web UI", "HTML + JS", "Upload form, gallery, polling")
+  Container(api, "PhotoLab API", "ASP.NET Core 8", "REST controllers, Serilog, OpenTelemetry, prometheus-net")
+  Container(worker, "ProcessingWorker", "BackgroundService", "Filters, thumbnails, tagging (ImageSharp)")
+  ContainerQueue(queue, "In-memory queue", "Channel<T>", "Processing jobs")
+  ContainerDb(db, "Metadata DB", "SQLite", "Photos and tags")
+  ContainerDb(files, "File storage", "Local disk", "Originals, processed images, thumbnails")
+}
+
+System_Ext(jaeger, "Jaeger", "Trace storage and UI")
+System_Ext(prom, "Prometheus", "Metrics storage")
+System_Ext(grafana, "Grafana", "Dashboards")
+System_Ext(logs, "Console / log files", "Serilog sinks")
+
+Rel(user, web, "Uses", "HTTPS")
+Rel(web, api, "REST calls + traceparent header", "JSON/HTTP")
+Rel(api, db, "Reads/writes", "EF Core")
+Rel(api, files, "Saves originals", "IStorageService")
+Rel(api, queue, "Enqueues job", "IQueueService")
+Rel(worker, queue, "Dequeues job")
+Rel(worker, files, "Reads original, writes results")
+Rel(worker, db, "Updates status and tags")
+
+Rel(api, jaeger, "Traces", "OTLP gRPC :4317")
+Rel(worker, jaeger, "Custom spans", "OTLP gRPC :4317")
+Rel(prom, api, "Scrapes /metrics", "HTTP")
+Rel(grafana, prom, "PromQL queries")
+Rel(api, logs, "Structured logs with TraceId")
+Rel(worker, logs, "Structured logs")
+@enduml
