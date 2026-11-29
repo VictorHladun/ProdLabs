@@ -6,8 +6,8 @@ on:
   pull_request:
 
 env:
-  SONAR_ORG: "YOUR_SONARCLOUD_ORG"            # TODO: replace
-  SONAR_PROJECT: "YOUR_SONARCLOUD_PROJECT_KEY" # TODO: replace
+  SONAR_ORG: "victorhladun"            
+  SONAR_PROJECT: "VictorHladun_ProdLabs" 
 
 jobs:
   build-test-sonar:
