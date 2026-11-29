@@ -4,7 +4,7 @@ obj/
 .idea/
 *.user
 logs/
-data/
+app_data/
 TestResults/
 coverage*.xml
 *.speedscope.json
